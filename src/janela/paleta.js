@@ -96,6 +96,14 @@
         dica: Object.keys(p.scripts || {}).join(', ') || 'setup, run, arquivar',
         correr: () => window.OrqScriptsProjeto?.abrir(p.id),
       });
+      // O icone da lateral passou a abrir sessao; a cor mora no "⋯", no botao
+      // direito, em Configuracoes -- e aqui.
+      lista.push({
+        tag: 'projeto',
+        rotulo: `Cor e ícone de ${p.nome}…`,
+        dica: 'aparência',
+        correr: () => window.OrqCorProjeto?.abrir(p.id),
+      });
     }
 
     // Copiar e colar no painel focado. So chamam OrqCopia, que e a regra deste

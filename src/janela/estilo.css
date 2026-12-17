@@ -494,9 +494,7 @@ button:focus-visible, input:focus-visible {
 #app[data-lateral="fechada"] .projeto-atras,
 #app[data-lateral="fechada"] .projeto-marca,
 #app[data-lateral="fechada"] .projeto-qtd,
-#app[data-lateral="fechada"] .projeto-expandir,
-#app[data-lateral="fechada"] .projeto-nova,
-#app[data-lateral="fechada"] .projeto-remover,
+#app[data-lateral="fechada"] .projeto-acoes,
 #app[data-lateral="fechada"] .projeto-detalhe,
 #app[data-lateral="fechada"] .projeto-vazio,
 #app[data-lateral="fechada"] .sessao:not(.sessao-esperando),
@@ -512,6 +510,11 @@ button:focus-visible, input:focus-visible {
 #app[data-lateral="fechada"] .sessao .bolinha { margin-top: 0; }
 #app[data-lateral="fechada"] #lateral-pe { padding: 8px; }
 #app[data-lateral="fechada"] #lateral-base { justify-content: center; }
+/* No trilho o icone e a UNICA coisa que diz qual projeto e qual (o nome some),
+   entao ele cresce: a 15px a imagem propria do projeto mal se distingue. */
+#app[data-lateral="fechada"] .projeto-tinta { width: 30px; height: 30px; flex-basis: 30px; margin: 0; }
+#app[data-lateral="fechada"] .projeto-img { width: 22px; height: 22px; border-radius: 5px; }
+#app[data-lateral="fechada"] .projeto-tinta .ico-s { width: 18px; height: 18px; }
 
 
 /* O placar virou uma linha compacta no rodape (redesign R2), ao lado do "?".
@@ -640,17 +643,49 @@ button:focus-visible, input:focus-visible {
 .projeto { margin-bottom: 3px; }
 
 .projeto-linha {
+  /* O fundo da linha em variavel: o degrade do `.projeto-acoes` termina nele,
+     e tem de acompanhar o hover para o grupo nao virar uma caixa visivel. */
+  --fundo-linha: var(--bg1);
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 30px;
   border-radius: var(--r-sm);
   padding: 6px 6px 6px 8px;
   cursor: pointer;
-  transition: background .14s ease;
 }
 
-.projeto-linha:hover { background: var(--bg2); }
+.projeto-linha:hover,
+.projeto-linha:focus-within { background: var(--bg2); --fundo-linha: var(--bg2); }
 .projeto-linha .projeto-nome { font-weight: 600; font-size: 13px; }
+
+/* As acoes do projeto ficam POR CIMA do fim do nome, e nao reservando lugar.
+   Com `opacity: 0` em fluxo, elas ocupavam ~88px invisiveis em toda linha, e o
+   nome era cortado num espaco vazio. Absolutas, o nome usa a largura inteira e
+   nada pula de lugar no hover. O degrade a esquerda esconde a ponta do nome em
+   vez de corta-la seco. */
+.projeto-acoes {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 22px;
+  background: linear-gradient(to right, transparent, var(--fundo-linha) 18px);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.projeto-linha:hover .projeto-acoes,
+.projeto-linha:focus-within .projeto-acoes,
+.projeto-aberto > .projeto-linha .projeto-acoes { opacity: 1; pointer-events: auto; }
+/* Projeto EXPANDIDO e parado: so o "▾" continua, para dar para fechar. */
+.projeto-aberto > .projeto-linha:not(:hover):not(:focus-within) .projeto-acoes > :not(.projeto-expandir) {
+  display: none;
+}
 
 /* 24x24 e o minimo da WCAG 2.2, e este botao media ~14x11: `width: 14px`,
    `padding: 0`, glifo de 9px, e `.projeto-linha` com `align-items: center`, que
@@ -666,7 +701,6 @@ button:focus-visible, input:focus-visible {
   flex: 0 0 24px;
   width: 24px;
   height: 24px;
-  margin: -3px 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -680,12 +714,11 @@ button:focus-visible, input:focus-visible {
 
 .projeto-expandir:hover { color: var(--fg2); background: var(--bg3); }
 
-/* `visibility`, e nao o atributo `hidden`: aquele cai na regra global
-   `[hidden] { display: none !important }`, e sumir do flex leva junto um dos
-   `gap: 9px` -- o quadradinho de cor dos projetos SEM GIT ficava desalinhado de
-   todos os outros. Aqui a caixa continua ocupando lugar, sem receber clique nem
-   foco. */
-.projeto-expandir:disabled { visibility: hidden; }
+/* Era `visibility: hidden` para a caixa continuar ocupando lugar: sumir do flex
+   levava junto um `gap` e desalinhava o icone dos projetos SEM GIT. Desde que
+   as acoes sairam do fluxo (`.projeto-acoes` absoluto) isso nao alinha mais
+   nada, e `display: none` so estreita o grupo. */
+.projeto-expandir:disabled { display: none; }
 
 /* Botao, e nao mais um `span`: e onde a cor esta, entao e onde se procura para
    troca-la. Redesign R2: virou o ICONE DE PASTA na cor do projeto (a cor vem em
@@ -705,7 +738,8 @@ button:focus-visible, input:focus-visible {
   justify-content: center;
 }
 
-button.projeto-tinta:hover { background: var(--bg3); }
+/* Sem hover proprio no icone: ele faz o mesmo que a linha (abre sessao), e um
+   realce so nele sugeria uma acao diferente -- que era a cor, e saiu dali. */
 
 /* Imagem propria do projeto: no lugar do svg de 14px, levemente arredondada. */
 .projeto-img {
@@ -719,12 +753,13 @@ button.projeto-tinta:hover { background: var(--bg3); }
 .projeto-qtd { flex: 0 0 auto; font-size: 10.5px; color: var(--fg3); }
 .projeto-qtd:empty { display: none; }
 
-/* O "+" do projeto: o caminho principal para abrir sessao desde o R1. */
-.projeto-nova {
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
-  margin: -2px 0;
+/* O "+" do projeto (o caminho principal para abrir sessao desde o R1) e o "⋯".
+   Quem os mostra e esconde e o `.projeto-acoes`. */
+.projeto-nova,
+.projeto-menu {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: var(--r-xs);
@@ -733,12 +768,10 @@ button.projeto-tinta:hover { background: var(--bg3); }
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0;
 }
-.projeto-linha:hover .projeto-nova,
-.projeto-nova:focus-visible { opacity: 1; }
-.projeto-nova:hover { background: var(--bg4); color: var(--fg); }
-.projeto-nova:disabled { visibility: hidden; }
+.projeto-nova:hover,
+.projeto-menu:hover { background: var(--bg4); color: var(--fg); }
+.projeto-nova:disabled { display: none; }
 
 /* --------------------------------------------------- escolher a cor */
 
@@ -923,22 +956,6 @@ button.projeto-tinta:hover { background: var(--bg3); }
 }
 
 .projeto-atras:empty { display: none; }
-
-.projeto-remover {
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--r-xs);
-  border: 1px solid transparent;
-  background: none;
-  color: var(--fg3);
-  font-size: 11px;
-  line-height: 1;
-  opacity: 0;
-}
-
-.projeto-linha:hover .projeto-remover { opacity: 1; }
-.projeto-remover:hover { color: var(--danger); border-color: var(--danger); }
 
 .projeto-sumiu .projeto-nome { color: var(--fg3); text-decoration: line-through; }
 
@@ -1216,7 +1233,11 @@ button.projeto-tinta:hover { background: var(--bg3); }
 .sessao-menu:focus-visible { opacity: 1; }
 .sessao-menu:hover { background: var(--bg4); color: var(--fg); }
 
-.menu-sessao button.perigo { color: var(--danger); }
+/* O OrqMenu (menu.js) cria o elemento com `menu-acoes`, e nao `menu-sessao`:
+   sem o segundo seletor o `perigo` ("Fechar painel", "Remover da lista") nunca
+   saia vermelho. */
+.menu-sessao button.perigo,
+.menu-acoes button.perigo { color: var(--danger); }
 
 /* "Outras pastas": sessoes fora de qualquer projeto cadastrado. */
 .projeto-outras .projeto-linha { cursor: default; }

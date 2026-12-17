@@ -352,7 +352,8 @@ function desenharProjetos() {
 
   elProjetosLista.replaceChildren(...projetosCache.map((p) => {
     const li = document.createElement('li');
-    li.className = 'projeto' + (p.existe ? '' : ' projeto-sumiu');
+    li.className = 'projeto' + (p.existe ? '' : ' projeto-sumiu')
+      + (expandidos.has(p.id) ? ' projeto-aberto' : '');
     li.dataset.id = p.id;
 
     const nome = document.createElement('span');
@@ -400,16 +401,6 @@ function desenharProjetos() {
       });
     }
 
-    const btnRemover = document.createElement('button');
-    btnRemover.className = 'projeto-remover';
-    btnRemover.textContent = '×';
-    btnRemover.title = 'Remover da lista (a pasta não é apagada)';
-    btnRemover.addEventListener('click', async (ev) => {
-      ev.stopPropagation();
-      const r = await window.orq.projetosRemover(p.id);
-      if (r.projetos) { projetosCache = r.projetos; desenharProjetos(); }
-    });
-
     // Seta de expandir: so faz sentido em repositorio git, que e onde existe
     // worktree para listar.
     //
@@ -433,22 +424,22 @@ function desenharProjetos() {
       alternarWorktrees(p.id);
     });
 
-    // O quadradinho de cor virou BOTAO: e onde a cor esta, entao e onde a gente
-    // procura para troca-la. `stopPropagation` porque a linha inteira abre
-    // sessao.
+    // O icone faz o MESMO que a linha: abre a escolha de sessao. Ele ja trocou
+    // a cor (era o quadradinho onde a cor estava), e clicar nele para abrir
+    // sessao caia no dialogo de cor -- no trilho recolhido o icone e a unica
+    // coisa clicavel, entao pelo trilho nao havia como abrir sessao nenhuma.
+    // A cor foi para o menu "⋯" / botao direito (`itensDoMenuDoProjeto`).
     //
-    // Redesign R2: o quadradinho virou o ICONE DE PASTA na cor do projeto -- e o
-    // mesmo botao, so que agora ele tambem identifica a linha.
+    // Continua `<button>`, sem handler proprio: o clique sobe para a linha, e
+    // o botao e o que da foco de teclado ao projeto no trilho.
     const tinta = document.createElement('button');
     tinta.className = 'projeto-tinta';
     tinta.style.color = tintaDoProjeto(p);
-    tinta.title = 'Trocar a cor e o ícone deste projeto';
-    tinta.setAttribute('aria-label', `Trocar a cor e o ícone de ${p.nome}`);
+    // Com o nome: no trilho recolhido o icone e tudo o que aparece, e passar o
+    // mouse nele precisa dizer de qual projeto se trata.
+    tinta.title = `${p.nome} · nova sessão (botão direito: mais opções)`;
+    tinta.setAttribute('aria-label', `Nova sessão em ${p.nome}`);
     tinta.append(elIconeDoProjeto(p));
-    tinta.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      window.OrqCorProjeto?.abrir(p.id);
-    });
 
     // Quantas sessoes abertas no projeto. Quem preenche e o lateral.js, que e
     // quem distribui as sessoes (redesign R2).
@@ -470,10 +461,38 @@ function desenharProjetos() {
       else abrirProjeto(p.id);
     });
 
+    // O "⋯": cor e icone, scripts, copiar caminho e remover. O "×" que ficava
+    // solto na linha veio para ca -- remover estava a um clique errado do "+".
+    const btnMenu = document.createElement('button');
+    btnMenu.className = 'projeto-menu';
+    btnMenu.title = 'Mais ações do projeto';
+    btnMenu.setAttribute('aria-label', `Ações de ${p.nome}`);
+    btnMenu.append(window.OrqIcones.svg('menu', 'ico-s'));
+    btnMenu.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      window.OrqMenu?.abrirEm(btnMenu, itensDoMenuDoProjeto(p));
+    });
+
+    // As acoes ficam POR CIMA do fim do nome, e nao reservando lugar na linha.
+    // Com `opacity: 0` elas ocupavam ~88px invisiveis em todo projeto, o tempo
+    // todo, e o nome era cortado num espaco vazio. Agora o nome usa a largura
+    // inteira, e no hover (ou foco de teclado) o grupo aparece com um degrade
+    // do fundo -- sem reflow, o nome nao pula de lugar.
+    const acoes = document.createElement('div');
+    acoes.className = 'projeto-acoes';
+    acoes.append(btnAbrir, btnNova, btnMenu);
+
     const linha = document.createElement('div');
     linha.className = 'projeto-linha';
-    linha.append(tinta, nome, atras, marca, qtd, btnAbrir, btnNova, btnRemover);
+    linha.append(tinta, nome, atras, marca, qtd, acoes);
     linha.title = p.caminho;
+    // O botao direito abre o mesmo menu do "⋯". E o caminho que sobra no trilho
+    // recolhido, onde o "⋯" nao cabe.
+    linha.addEventListener('contextmenu', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      window.OrqMenu?.abrir(itensDoMenuDoProjeto(p), ev.clientX, ev.clientY);
+    });
     // Passa pela escolha, que agora pergunta SEMPRE -- mesmo sem conversa
     // guardada ha o que escolher: sessao do Claude ou so um terminal. A paleta
     // e o botao "Nova sessao" continuam indo direto ao `abrirProjeto`, porque
@@ -502,6 +521,43 @@ function desenharProjetos() {
 
   // As listas de sessao acabaram de ser recriadas vazias: redistribuir.
   window.OrqLateral?.redesenhar?.();
+}
+
+// O menu do projeto: o "⋯" da linha e o botao direito mostram a MESMA lista.
+// Nenhuma acao nova -- cada item chama a funcao que ja existia (a regra da
+// paleta vale aqui tambem).
+function itensDoMenuDoProjeto(p) {
+  const aberto = expandidos.has(p.id);
+  return [
+    p.existe && {
+      rotulo: 'Nova sessão…',
+      acao: () => (window.OrqEscolhaSessao
+        ? window.OrqEscolhaSessao.abrir(p.id)
+        : abrirProjeto(p.id)),
+    },
+    p.existe && p.git && {
+      rotulo: aberto ? 'Ocultar worktrees' : 'Ver worktrees',
+      acao: () => alternarWorktrees(p.id),
+    },
+    window.OrqScriptsProjeto && {
+      rotulo: 'Scripts…',
+      acao: () => window.OrqScriptsProjeto.abrir(p.id),
+    },
+    window.OrqCorProjeto && {
+      rotulo: 'Cor e ícone…',
+      acao: () => window.OrqCorProjeto.abrir(p.id),
+    },
+    { rotulo: 'Copiar caminho da pasta', acao: () => window.orq.copiar(p.caminho) },
+    {
+      rotulo: 'Remover da lista',
+      perigo: true,
+      // So o cadastro: a pasta no disco nunca e tocada.
+      acao: async () => {
+        const r = await window.orq.projetosRemover(p.id);
+        if (r.projetos) { projetosCache = r.projetos; desenharProjetos(); }
+      },
+    },
+  ];
 }
 
 // Sessoes cuja pasta nao pertence a nenhum projeto cadastrado (pasta qualquer,

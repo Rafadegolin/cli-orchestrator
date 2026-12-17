@@ -2500,7 +2500,8 @@ lista era `['var(--acc)', 'var(--info)', 'var(--warn)', ...]`: um projeto podia 
 - **Sortear e estavel, mas nao distinto.** Com dez tons, duas pastas caem na mesma cor cedo ou tarde
   — foi relatado. Duas respostas: projeto novo nasce com a cor **menos usada** (`proximaCor()`, no
   processo principal, e o lote de importacao conta os que ele mesmo acabou de criar), e da para
-  escolher a mao clicando no quadradinho da arvore (`cor-projeto.js`). O que se guarda no
+  escolher a mao pelo "Cor e ícone…" do `⋯`/botao direito do projeto (`cor-projeto.js`; o
+  icone em si abre sessao desde 17/12/2026 -- ver "As acoes da linha do projeto"). O que se guarda no
   `projetos.json` e o **indice** 1..10, nunca o valor: o token e quem decide o tom em cada tema, e um
   `#a78bfa` gravado ali ficaria errado no tema claro para sempre. Sem `cor` valida, volta ao sorteio.
 - **Chip vazio nao e chip.** `.projeto-marca` e criada SEMPRE e so recebe texto em dois ramos
@@ -2510,14 +2511,11 @@ lista era `['var(--acc)', 'var(--info)', 'var(--warn)', ...]`: um projeto podia 
   vale para qualquer ramo futuro, e `:empty` (0,2,0) vence `.projeto-marca` (0,1,0), sobrevivendo a
   alguem acrescentar `display` ao bloco de cima — que e a armadilha n1 deste arquivo.
 - **`.projeto-expandir` media ~14x11px**, contra os 24x24 da WCAG 2.2 — era o menor alvo de clique da
-  lateral, e o relato foi "precisa clicar muito exatamente no icone". O truque para crescer sem
-  crescer a linha e `margin: -3px 0` numa caixa de 24px: a altura do conteudo da linha e 18px (a do
-  `.projeto-remover`), entao a margem-box continua 18px e a **border-box**, que e a caixa de clique, e
-  24x24 de verdade.
-  - E ele usa **`disabled` + `visibility: hidden`, nunca o atributo `hidden`**: aquele cai na regra
-    global `[hidden] { display: none !important }`, e sumir do flex leva junto um dos `gap: 9px` — o
-    quadradinho de cor dos projetos SEM GIT ficava desalinhado de todos os outros. O `teste:projetos`
-    compara a coluna do `.projeto-tinta` das duas linhas.
+  lateral, e o relato foi "precisa clicar muito exatamente no icone". Hoje ele e uma caixa de 24x24
+  dentro do `.projeto-acoes` (ver abaixo), que e absoluto: as margens negativas e o
+  `visibility: hidden` que o mantinham no fluxo sem crescer a linha deixaram de ser necessarios. O
+  `teste:projetos` continua medindo o 24x24 e a coluna do `.projeto-tinta` dos projetos com e sem git.
+
 - Um botao de TEXTO nao pode ter id terminado em `-fechar`: existe uma regra generica
   `[id$="-fechar"]` para o `×` dos overlays (26x26 e `margin-left: auto`), e o botao sai deformado e
   fora da caixa. Aconteceu com o "Fechar" deste modal.
@@ -2527,6 +2525,22 @@ lista era `['var(--acc)', 'var(--info)', 'var(--warn)', ...]`: um projeto podia 
   projeto sumia sem erro nenhum — o defeito aparecia como "a cor nao aplicou".
 - `mostrarProjeto()` **limpa** o estilo quando nao ha projeto: antes o inline ficava para sempre, e
   descadastrar um projeto deixava a cor dele no painel.
+
+### As acoes da linha do projeto (17/12/2026, testado antes numa janela a parte)
+
+- **As acoes ficam POR CIMA do fim do nome** (`.projeto-acoes`, `position: absolute`, com degrade do
+  fundo da linha). Antes o `+` e o `×` tinham `opacity: 0` em fluxo e, com a seta, reservavam
+  ~88px invisiveis em toda linha: o nome era cortado num espaco vazio. O degrade termina em
+  `--fundo-linha`, que acompanha o hover -- sem isso o grupo vira uma caixa visivel.
+  Projeto expandido e parado mostra so o `▾`, para dar para fechar.
+- **O icone do projeto abre sessao**, como o resto da linha (o clique sobe para ela; o `<button>`
+  fica pelo foco de teclado no trilho). Ele abria "Cor e ícone", e no trilho recolhido era a unica
+  coisa clicavel: pelo trilho nao havia como abrir sessao.
+- **Cor, scripts, copiar caminho e remover moram no `⋯`** e no **botao direito** da linha (o mesmo
+  `itensDoMenuDoProjeto`); o botao direito e o caminho que sobra no trilho. O `×` saiu da linha:
+  remover ficava a um clique errado do `+`. A cor tambem esta na paleta e em Configuracoes.
+- O `perigo` do `OrqMenu` nunca saia vermelho (a regra era `.menu-sessao`, e o menu e
+  `.menu-acoes`); o "Fechar painel" do menu da sessao passou a sair vermelho junto.
 
 ## Ficar em dia com o remoto
 
